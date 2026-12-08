@@ -2,7 +2,7 @@ import Foundation
 import Combine
 
 enum ServiceHost {
-    nonisolated static let editorialSocket = URL(string: "wss://forkform-kitchen-desk.netlify.app/api/live")!
+    nonisolated static let editorialSocket = URL(string: "wss://recipe.ncgfvb.com/api/live")!
 }
 
 private struct ServiceEditionMessage: Codable {
