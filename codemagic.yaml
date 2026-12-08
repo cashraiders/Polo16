@@ -11,7 +11,7 @@ workflows:
         bundle_identifier: com.jasminmaver.recipeering # <-- Put the Bundle ID without ""
       vars:
         BUNDLE_ID: "com.jasminmaver.recipeering" # <-- Put the Bundle ID
-        XCODE_SCHEME: "Recipe Engineering" # <-- Put the name of your Xcode scheme HERE AND IN 29 LINE !!!!!!
+        XCODE_SCHEME: "RecipeEngineering" # <-- Put the name of your Xcode scheme HERE AND IN 29 LINE !!!!!!
         APP_STORE_APPLE_ID: 6844469051 # <-- Put the Apple ID from Appstoreconnect
       xcode: 27.0
     scripts:
@@ -26,7 +26,7 @@ workflows:
       - name: Build ipa for distribution
         script: |
           xcode-project build-ipa \
-            --project "Recipe Engineering.xcodeproj" \
+            --project "RecipeEngineering.xcodeproj" \
             --scheme "$XCODE_SCHEME"
     artifacts:
       - build/ios/ipa/*.ipa
