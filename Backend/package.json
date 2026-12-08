@@ -1,0 +1,15 @@
+{
+  "name": "fork-form-kitchen-desk",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "start": "node local.mjs",
+    "test": "node --test test/*.test.mjs",
+    "build": "node --check netlify/server/index.mjs"
+  },
+  "dependencies": {
+    "ws": "8.23.1"
+  }
+}

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FORK / FORM · Kitchen desk</title>
+<style>
+:root{color:#232623;background:#f5f3eb;font-family:system-ui,sans-serif}
+body{max-width:38rem;margin:10vh auto;padding:1.5rem}
+header{border-block:3px solid;padding:1rem 0;font:700 1rem ui-monospace,monospace}
+main{border:2px solid;background:#a6dbfa;padding:1.5rem;margin-block:2rem;box-shadow:5px 5px #232623}
+h1{font-size:clamp(2rem,7vw,4rem);line-height:1;margin:.75rem 0}
+small,footer{font-family:ui-monospace,monospace}
+a{color:inherit}
+</style>
+<header>FORK / FORM</header>
+<main><small>KITCHEN DESK · DAILY RECIPE</small><h1 id="recipe">Connecting…</h1><p id="status" role="status">Opening the kitchen feed.</p></main>
+<footer><a href="/api/edition">Edition JSON</a></footer>
+<script>
+const status = document.getElementById("status");
+const recipe = document.getElementById("recipe");
+let live = false;
+function display(edition, via) {
+  recipe.textContent = edition.title;
+  status.textContent = edition.date + " · " + via;
+}
+fetch("/api/edition").then(response => response.json()).then(edition => {
+  if (!live) display(edition, "Today's edition");
+}).catch(() => { if (!live) status.textContent = "The kitchen feed is unavailable."; });
+const connection = new WebSocket((location.protocol === "https:" ? "wss:" : "ws:") + "//" + location.host + "/api/live");
+connection.onmessage = event => {
+  try {
+    const edition = JSON.parse(event.data);
+    if (edition.type !== "edition") return;
+    live = true;
+    display(edition, "WebSocket connected");
+  } catch {}
+};
+connection.onclose = () => {
+  if (live) status.textContent = "Last received edition · Refresh to reconnect";
+};
+</script>
+</html>
