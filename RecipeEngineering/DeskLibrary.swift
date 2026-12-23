@@ -20,6 +20,7 @@ struct DeskLibraryView: View {
             LazyVStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .lastTextBaseline) {
                     ForgeHeadline(text: "Recipe library.", size: 46)
+                        .accessibilityIdentifier("desk-screen-library")
                     Spacer()
                     Text("\(FormCatalog.recipes.count) recipes").forgeKicker(9)
                 }.padding(.top, 14)

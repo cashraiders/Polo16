@@ -70,6 +70,12 @@ struct ServiceMarketItem: Codable, Identifiable, Hashable {
     }
 }
 
+struct ServiceShoppingPreset: Codable, Identifiable, Hashable {
+    let id: UUID
+    var title: String
+    let ingredients: [ServiceIngredientDraft]
+}
+
 enum ServiceMeasure {
     static func canonical(_ text: String) -> String {
         text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -175,12 +181,14 @@ enum ServiceKitchenCalendar {
 private struct ServiceKitchenArchive: Codable {
     var meals: [ServiceScheduledMeal] = []
     var items: [ServiceMarketItem] = []
+    var presets: [ServiceShoppingPreset]?
 }
 
 @MainActor
 final class ServiceKitchenStore: ObservableObject {
     @Published private(set) var meals: [ServiceScheduledMeal]
     @Published private(set) var items: [ServiceMarketItem]
+    @Published private(set) var shoppingPresets: [ServiceShoppingPreset]
     private let defaults: UserDefaults
     private let storageKey = "forkform.kitchen.v1"
 
@@ -189,10 +197,11 @@ final class ServiceKitchenStore: ObservableObject {
         let saved = defaults.data(forKey: storageKey).flatMap { try? JSONDecoder().decode(ServiceKitchenArchive.self, from: $0) } ?? ServiceKitchenArchive()
         meals = saved.meals
         items = saved.items
+        shoppingPresets = saved.presets ?? []
     }
 
     private func persist() {
-        let archive = ServiceKitchenArchive(meals: meals, items: items)
+        let archive = ServiceKitchenArchive(meals: meals, items: items, presets: shoppingPresets)
         if let data = try? JSONEncoder().encode(archive) {
             defaults.set(data, forKey: storageKey)
         }
@@ -201,6 +210,19 @@ final class ServiceKitchenStore: ObservableObject {
     func schedule(_ meal: ServiceMealDraft, date: Date, slot: ServiceMealSlot) {
         meals.append(ServiceScheduledMeal(day: ServiceKitchenCalendar.key(for: date), slot: slot, meal: meal))
         persist()
+    }
+
+    @discardableResult
+    func scheduleSuggestions(_ suggestions: [ServiceMenuSuggestion]) -> Int {
+        var occupied = Set(meals.map { ServiceMenuSuggestion.ID($0) })
+        let additions = suggestions.compactMap { suggestion -> ServiceScheduledMeal? in
+            guard occupied.insert(suggestion.id).inserted else { return nil }
+            return ServiceScheduledMeal(day: suggestion.id.day, slot: suggestion.id.slot, meal: suggestion.meal)
+        }
+        guard !additions.isEmpty else { return 0 }
+        meals.append(contentsOf: additions)
+        persist()
+        return additions.count
     }
 
     func reviseMeal(_ id: UUID, date: Date, slot: ServiceMealSlot, servings: Int) {
@@ -301,6 +323,39 @@ final class ServiceKitchenStore: ObservableObject {
 
     func remainingCount() -> Int {
         items.filter { !$0.checked }.count
+    }
+
+    @discardableResult
+    func saveShoppingPreset(title: String, itemIDs: Set<UUID>) -> Bool {
+        let title = BenchMeasure.clean(title, limit: 80)
+        let ingredients = items.filter { itemIDs.contains($0.id) }.compactMap { ServiceMeasure.clean($0.ingredient()) }
+        guard !title.isEmpty, !ingredients.isEmpty else { return false }
+        shoppingPresets.insert(ServiceShoppingPreset(id: UUID(), title: title, ingredients: ingredients), at: 0)
+        persist()
+        return true
+    }
+
+    func renameShoppingPreset(_ id: UUID, to title: String) {
+        let title = BenchMeasure.clean(title, limit: 80)
+        guard !title.isEmpty, let index = shoppingPresets.firstIndex(where: { $0.id == id }) else { return }
+        shoppingPresets[index].title = title
+        persist()
+    }
+
+    func removeShoppingPreset(_ id: UUID) {
+        shoppingPresets.removeAll { $0.id == id }
+        persist()
+    }
+
+    @discardableResult
+    func applyShoppingPreset(_ id: UUID, selected: Set<Int>, skipPending: Bool) -> Int {
+        guard let preset = shoppingPresets.first(where: { $0.id == id }) else { return 0 }
+        let ingredients = preset.ingredients.enumerated().compactMap { index, ingredient in
+            selected.contains(index) && (!skipPending || matchingItem(for: ingredient) == nil) ? ingredient : nil
+        }
+        guard !ingredients.isEmpty else { return 0 }
+        addIngredients(ingredients)
+        return ingredients.count
     }
 
     func shareList() -> String {

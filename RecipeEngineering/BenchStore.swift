@@ -105,12 +105,30 @@ final class BenchStore: ObservableObject {
         persist()
     }
 
-    func finishStep(runID: UUID) {
-        guard let index = runs.firstIndex(where: { $0.id == runID }) else { return }
-        if let step = runs[index].currentStep, let active = timer(runID: runID, stepID: step.id) {
-            deleteTimer(active.id)
+    func finishStep(runID: UUID, at date: Date = .now) {
+        guard let index = runs.firstIndex(where: { $0.id == runID }), !runs[index].isComplete,
+              let step = runs[index].currentStep else { return }
+        runs[index].advance(at: date)
+        let finishedRun = runs[index].isComplete
+        let finishedTimers = timers.filter { $0.runID == runID && (finishedRun || $0.stepID == step.id) }
+        if !finishedTimers.isEmpty {
+            cancelAlerts(for: finishedTimers)
+            let finishedTimerIDs = Set(finishedTimers.map(\.id))
+            timers.removeAll { finishedTimerIDs.contains($0.id) }
         }
-        runs[index].advance()
+        persist()
+    }
+
+    func repeatRun(_ id: UUID) -> UUID? {
+        guard let completed = run(id), completed.isComplete else { return nil }
+        return begin(source: completed.sourceID, recipe: completed.recipe, notes: completed.notes)
+    }
+
+    func saveReview(runID: UUID, rating: Int?, note: String) {
+        guard let index = runs.firstIndex(where: { $0.id == runID && $0.isComplete }) else { return }
+        let review = BenchCookReview(rating: rating, note: note)
+        guard runs[index].review != review else { return }
+        runs[index].review = review
         persist()
     }
 

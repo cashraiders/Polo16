@@ -6,11 +6,40 @@
 	objectVersion = 110;
 	objects = {
 
+/* Begin PBXContainerItemProxy section */
+		01A20000000000000000000D /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 590E115330C83BE2005174A2 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 590E115A30C83BE2005174A2;
+			remoteInfo = RecipeEngineering;
+		};
+		01A20000000000000000000E /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 590E115330C83BE2005174A2 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 590E115A30C83BE2005174A2;
+			remoteInfo = RecipeEngineering;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
+		01A200000000000000000003 /* RecipeEngineeringTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RecipeEngineeringTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		01A200000000000000000004 /* RecipeEngineeringUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RecipeEngineeringUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		590E115B30C83BE2005174A2 /* RecipeEngineering.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = RecipeEngineering.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
+		01A200000000000000000005 /* RecipeEngineeringTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = RecipeEngineeringTests;
+			sourceTree = "<group>";
+		};
+		01A200000000000000000006 /* RecipeEngineeringUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = RecipeEngineeringUITests;
+			sourceTree = "<group>";
+		};
 		590E115D30C83BE2005174A2 /* RecipeEngineering */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = RecipeEngineering;
@@ -19,6 +48,16 @@
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		01A200000000000000000009 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			files = (
+			);
+		};
+		01A20000000000000000000A /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			files = (
+			);
+		};
 		590E115830C83BE2005174A2 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			files = (
@@ -31,6 +70,8 @@
 			isa = PBXGroup;
 			children = (
 				590E115D30C83BE2005174A2 /* RecipeEngineering */,
+				01A200000000000000000005 /* RecipeEngineeringTests */,
+				01A200000000000000000006 /* RecipeEngineeringUITests */,
 				590E115C30C83BE2005174A2 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -39,6 +80,8 @@
 			isa = PBXGroup;
 			children = (
 				590E115B30C83BE2005174A2 /* RecipeEngineering.app */,
+				01A200000000000000000003 /* RecipeEngineeringTests.xctest */,
+				01A200000000000000000004 /* RecipeEngineeringUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -46,6 +89,48 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		01A200000000000000000001 /* RecipeEngineeringTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 01A200000000000000000011 /* Build configuration list for PBXNativeTarget "RecipeEngineeringTests" */;
+			buildPhases = (
+				01A200000000000000000007 /* Sources */,
+				01A200000000000000000009 /* Frameworks */,
+				01A20000000000000000000B /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				01A20000000000000000000F /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				01A200000000000000000005 /* RecipeEngineeringTests */,
+			);
+			name = RecipeEngineeringTests;
+			productName = RecipeEngineeringTests;
+			productReference = 01A200000000000000000003 /* RecipeEngineeringTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		01A200000000000000000002 /* RecipeEngineeringUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 01A200000000000000000012 /* Build configuration list for PBXNativeTarget "RecipeEngineeringUITests" */;
+			buildPhases = (
+				01A200000000000000000008 /* Sources */,
+				01A20000000000000000000A /* Frameworks */,
+				01A20000000000000000000C /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				01A200000000000000000010 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				01A200000000000000000006 /* RecipeEngineeringUITests */,
+			);
+			name = RecipeEngineeringUITests;
+			productName = RecipeEngineeringUITests;
+			productReference = 01A200000000000000000004 /* RecipeEngineeringUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 		590E115A30C83BE2005174A2 /* RecipeEngineering */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 590E116630C83BE4005174A2 /* Build configuration list for PBXNativeTarget "RecipeEngineering" */;
@@ -74,6 +159,12 @@
 				LastSwiftUpdateCheck = 2710;
 				LastUpgradeCheck = 2710;
 				TargetAttributes = {
+					01A200000000000000000001 = {
+						TestTargetID = 590E115A30C83BE2005174A2;
+					};
+					01A200000000000000000002 = {
+						TestTargetID = 590E115A30C83BE2005174A2;
+					};
 					590E115A30C83BE2005174A2 = {
 						CreatedOnToolsVersion = 27.1;
 					};
@@ -94,11 +185,23 @@
 			projectRoot = "";
 			targets = (
 				590E115A30C83BE2005174A2 /* RecipeEngineering */,
+				01A200000000000000000001 /* RecipeEngineeringTests */,
+				01A200000000000000000002 /* RecipeEngineeringUITests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		01A20000000000000000000B /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			files = (
+			);
+		};
+		01A20000000000000000000C /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			files = (
+			);
+		};
 		590E115930C83BE2005174A2 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			files = (
@@ -107,6 +210,16 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		01A200000000000000000007 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+			);
+		};
+		01A200000000000000000008 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+			);
+		};
 		590E115730C83BE2005174A2 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			files = (
@@ -114,7 +227,70 @@
 		};
 /* End PBXSourcesBuildPhase section */
 
+/* Begin PBXTargetDependency section */
+		01A20000000000000000000F /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 590E115A30C83BE2005174A2 /* RecipeEngineering */;
+			targetProxy = 01A20000000000000000000D /* PBXContainerItemProxy */;
+		};
+		01A200000000000000000010 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 590E115A30C83BE2005174A2 /* RecipeEngineering */;
+			targetProxy = 01A20000000000000000000E /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
 /* Begin XCBuildConfiguration section */
+		01A200000000000000000013 /* Debug configuration for PBXNativeTarget "RecipeEngineeringTests" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.jasminmaver.recipeering.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/RecipeEngineering.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/RecipeEngineering";
+			};
+			name = Debug;
+		};
+		01A200000000000000000014 /* Release configuration for PBXNativeTarget "RecipeEngineeringTests" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.jasminmaver.recipeering.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/RecipeEngineering.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/RecipeEngineering";
+			};
+			name = Release;
+		};
+		01A200000000000000000015 /* Debug configuration for PBXNativeTarget "RecipeEngineeringUITests" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.jasminmaver.recipeering.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = RecipeEngineering;
+			};
+			name = Debug;
+		};
+		01A200000000000000000016 /* Release configuration for PBXNativeTarget "RecipeEngineeringUITests" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.jasminmaver.recipeering.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = RecipeEngineering;
+			};
+			name = Release;
+		};
 		590E116430C83BE4005174A2 /* Debug configuration for PBXProject "RecipeEngineering" */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -245,7 +421,7 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Configuration/ForkForm.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "Recipe Engineering";
+				INFOPLIST_KEY_CFBundleDisplayName = "Cozyhome Engineering";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.food-and-drink";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -256,7 +432,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.jasminmaver.recipeering;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -285,7 +461,7 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Configuration/ForkForm.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "Recipe Engineering";
+				INFOPLIST_KEY_CFBundleDisplayName = "Cozyhome Engineering";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.food-and-drink";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -296,7 +472,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.jasminmaver.recipeering;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -317,6 +493,22 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		01A200000000000000000011 /* Build configuration list for PBXNativeTarget "RecipeEngineeringTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				01A200000000000000000013 /* Debug configuration for PBXNativeTarget "RecipeEngineeringTests" */,
+				01A200000000000000000014 /* Release configuration for PBXNativeTarget "RecipeEngineeringTests" */,
+			);
+			defaultConfigurationName = Debug;
+		};
+		01A200000000000000000012 /* Build configuration list for PBXNativeTarget "RecipeEngineeringUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				01A200000000000000000015 /* Debug configuration for PBXNativeTarget "RecipeEngineeringUITests" */,
+				01A200000000000000000016 /* Release configuration for PBXNativeTarget "RecipeEngineeringUITests" */,
+			);
+			defaultConfigurationName = Debug;
+		};
 		590E115630C83BE2005174A2 /* Build configuration list for PBXProject "RecipeEngineering" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (

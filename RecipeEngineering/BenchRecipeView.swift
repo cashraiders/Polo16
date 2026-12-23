@@ -25,6 +25,7 @@ struct BenchRecipeView: View {
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var store: BenchStore
     @EnvironmentObject private var kitchen: ServiceKitchenStore
+    @EnvironmentObject private var journal: DeskJournal
     let recipe: FormRecipe
     @State private var draft: BenchVariant
     @State private var baseline: BenchVariant
@@ -74,6 +75,7 @@ struct BenchRecipeView: View {
             Button("Keep editing", role: .cancel) { switchTarget = nil }
         }
         .alert(feedback, isPresented: $reported) { Button("OK") {} }
+        .onAppear { journal.recordRecipeView(recipe) }
     }
 
     private var hero: some View {

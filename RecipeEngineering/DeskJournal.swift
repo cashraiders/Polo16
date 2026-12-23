@@ -2,22 +2,24 @@ import SwiftUI
 import Combine
 
 enum DeskTab: String, CaseIterable {
-    case desk, library, planner, list
+    case desk, library, pantry, planner, list, lab
 
-    var title: String { rawValue.capitalized }
+    var title: String { self == .planner ? "Plan" : rawValue.capitalized }
     var symbol: String {
         switch self {
         case .desk: "square.split.2x2"
         case .library: "books.vertical"
+        case .pantry: "cabinet"
         case .planner: "calendar"
         case .list: "checklist"
+        case .lab: "scalemass"
         }
     }
 }
 
 enum DeskSheet: Identifiable {
     case recipe(FormRecipe)
-    case settings, timers, versions, pantry, ratios, measures
+    case settings, timers, versions, ratios, measures, discover, cookLog
 
     var id: String {
         switch self {
@@ -27,7 +29,8 @@ enum DeskSheet: Identifiable {
         case .measures: "measures"
         case .timers: "timers"
         case .versions: "versions"
-        case .pantry: "pantry"
+        case .discover: "discover"
+        case .cookLog: "cook-log"
         }
     }
 }
@@ -35,15 +38,23 @@ enum DeskSheet: Identifiable {
 @MainActor
 final class DeskJournal: ObservableObject {
     @Published private(set) var favorites: Set<String>
-    @Published private(set) var pantry: Set<String>
+    @Published private var stock: DeskPantryStockArchive
+    @Published private(set) var recentRecipeIDs: [String]
     private let defaults: UserDefaults
     private let favoriteKey = "forkform.bookmarks.1"
-    private let pantryKey = "forkform.pantry.1"
+    private let stockKey = "forkform.pantry.2"
+    private let recentKey = "forkform.recentRecipes.1"
+
+    var pantry: Set<String> { stock.keys }
+    var pantryDetails: [String: DeskPantryStockDetail] { stock.details }
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         self.favorites = Set(defaults.stringArray(forKey: favoriteKey) ?? [])
-        self.pantry = Set(defaults.stringArray(forKey: pantryKey) ?? [])
+        self.stock = defaults.data(forKey: stockKey)
+            .flatMap { try? JSONDecoder().decode(DeskPantryStockArchive.self, from: $0) }
+            ?? DeskPantryStockArchive(keys: Set(defaults.stringArray(forKey: "forkform.pantry.1") ?? []))
+        self.recentRecipeIDs = defaults.stringArray(forKey: recentKey) ?? []
     }
 
     func toggleBookmark(_ recipe: FormRecipe) {
@@ -56,16 +67,51 @@ final class DeskJournal: ObservableObject {
         favorites.contains(recipe.id)
     }
 
+    func recordRecipeView(_ recipe: FormRecipe) {
+        guard recentRecipeIDs.first != recipe.id else { return }
+        recentRecipeIDs = [recipe.id] + recentRecipeIDs.filter { $0 != recipe.id }.prefix(11)
+        defaults.set(recentRecipeIDs, forKey: recentKey)
+    }
+
     func togglePantryItem(_ name: String) {
         let key = DeskPantryIndex.key(name)
-        if pantry.contains(key) { pantry.remove(key) }
-        else { pantry.insert(key) }
-        defaults.set(pantry.sorted(), forKey: pantryKey)
+        guard !key.isEmpty else { return }
+        var updated = stock
+        if updated.keys.remove(key) != nil {
+            updated.details.removeValue(forKey: key)
+        } else {
+            updated.keys.insert(key)
+        }
+        persistStock(updated)
+    }
+
+    @discardableResult
+    func stockPantryItems(_ names: [String]) -> Int {
+        let keys = Set(names.map { DeskPantryIndex.key($0) }.filter { !$0.isEmpty })
+        let additions = keys.subtracting(stock.keys)
+        guard !additions.isEmpty else { return 0 }
+        var updated = stock
+        updated.keys.formUnion(additions)
+        persistStock(updated)
+        return additions.count
+    }
+
+    func setPantryDetails(_ details: DeskPantryStockDetail?, for name: String) {
+        let key = DeskPantryIndex.key(name)
+        guard stock.keys.contains(key) else { return }
+        var updated = stock
+        updated.details[key] = details
+        persistStock(updated)
     }
 
     func clearPantry() {
-        pantry.removeAll()
-        defaults.set([], forKey: pantryKey)
+        persistStock(DeskPantryStockArchive())
+    }
+
+    private func persistStock(_ updated: DeskPantryStockArchive) {
+        guard let data = try? JSONEncoder().encode(updated) else { return }
+        defaults.set(data, forKey: stockKey)
+        stock = updated
     }
 }
 

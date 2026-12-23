@@ -6,6 +6,7 @@ struct DeskHomeView: View {
     @EnvironmentObject private var feed: ServiceEditorialFeed
     let show: (DeskSheet) -> Void
     let openLibrary: () -> Void
+    let openPantry: () -> Void
     private var feature: FormRecipe? {
         FormCatalog.recipes.first { $0.id == feed.featuredRecipeID } ?? FormCatalog.recipes.first
     }
@@ -21,6 +22,7 @@ struct DeskHomeView: View {
                     DeskCover(recipe: feature, open: { show(.recipe(feature)) })
                         .padding(.horizontal, 19)
                 }
+                discoveryLink.padding(.horizontal, 19).padding(.top, 19)
                 shelfHeading().padding(.horizontal, 19)
                 ScrollView(.horizontal) {
                     HStack(alignment: .top, spacing: 11) {
@@ -33,11 +35,12 @@ struct DeskHomeView: View {
                 Text("Kitchen tools").font(ForgeStyle.display(31)).tracking(-0.7)
                     .padding(.top, 22).padding(.horizontal, 19).accessibilityAddTraits(.isHeader)
                 VStack(spacing: 8) {
-                    tool("cabinet", title: "Cook from your pantry", detail: pantryDescription(), action: .pantry)
-                    tool("square.3.layers.3d", title: "My versions", detail: "\(bench.variants.count) saved", action: .versions)
-                    tool("scalemass", title: "Ratio lab", detail: "\(DeskRatioBook.all.count) formulas", action: .ratios)
-                    tool("ruler", title: "Kitchen measures", detail: "Convert units", action: .measures)
-                    tool("timer", title: "Cooking timers", detail: "\(bench.activeTimerCount) active", action: .timers)
+                    tool("book.closed", title: "Cooking journal", detail: "\(bench.runs.count) sessions") { show(.cookLog) }
+                    tool("cabinet", title: "Cook from your pantry", detail: pantryDescription(), action: openPantry)
+                    tool("square.3.layers.3d", title: "My versions", detail: "\(bench.variants.count) saved") { show(.versions) }
+                    tool("scalemass", title: "Ratio lab", detail: "\(DeskRatioBook.all.count) formulas") { show(.ratios) }
+                    tool("ruler", title: "Kitchen measures", detail: "Convert units") { show(.measures) }
+                    tool("timer", title: "Cooking timers", detail: "\(bench.activeTimerCount) active") { show(.timers) }
                 }.padding(.horizontal, 19).padding(.top, 9).padding(.bottom, 25)
             }
         }.scrollIndicators(.hidden)
@@ -50,6 +53,7 @@ struct DeskHomeView: View {
                 Text(Date.now.formatted(.dateTime.locale(Locale(identifier: "en_US")).weekday(.wide).month(.abbreviated).day())).forgeKicker(10)
             }
             ForgeHeadline(text: "Kitchen desk.", size: 53)
+                .accessibilityIdentifier("desk-screen-desk")
         }.padding(.top, 15).padding(.bottom, 12)
     }
 
@@ -70,8 +74,35 @@ struct DeskHomeView: View {
         journal.pantry.isEmpty ? "Find a match" : "\(journal.pantry.count) ingredients"
     }
 
-    private func tool(_ symbol: String, title: String, detail: String, action: DeskSheet) -> some View {
-        Button { show(action) } label: {
+    private var discoveryLink: some View {
+        Button { show(.discover) } label: {
+            HStack(spacing: 12) {
+                GeometryReader { proxy in
+                    Image(.recipeWorkbench).resizable().scaledToFill()
+                        .frame(width: proxy.size.width, height: proxy.size.height).clipped()
+                }
+                .frame(width: 84)
+                .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Find a recipe").font(ForgeStyle.display(26))
+                    Text("By time, pantry or bookmarks").font(ForgeStyle.body(15))
+                        .foregroundStyle(ForgeStyle.muted)
+                }
+                .padding(.vertical, 8)
+                Spacer(minLength: 2)
+                Image(systemName: "arrow.up.right").font(.system(size: 16, weight: .semibold))
+                    .padding(.trailing, 13)
+            }
+            .frame(minHeight: 75)
+            .fixedSize(horizontal: false, vertical: true)
+            .forgePanel(ForgeStyle.white)
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("desk-discover-recipes")
+    }
+
+    private func tool(_ symbol: String, title: String, detail: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
             HStack(spacing: 12) {
                 Image(systemName: symbol).frame(width: 24)
                 Text(title).font(ForgeStyle.display(21))

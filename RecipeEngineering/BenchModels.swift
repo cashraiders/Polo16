@@ -144,12 +144,16 @@ struct BenchRun: Identifiable, Codable, Hashable {
     var stepIndex: Int
     var completed: Set<String>
     var startedAt: Date
+    var finishedAt: Date?
+    var review: BenchCookReview?
     var currentStep: FormStep? { recipe.steps.indices.contains(stepIndex) ? recipe.steps[stepIndex] : nil }
     var isComplete: Bool { !recipe.steps.isEmpty && completed.count == recipe.steps.count }
+    var logDate: Date { finishedAt ?? startedAt }
 
-    mutating func advance() {
+    mutating func advance(at date: Date) {
         guard let step = currentStep else { return }
         completed.insert(step.id)
+        if isComplete && finishedAt == nil { finishedAt = max(startedAt, date) }
         let next = recipe.steps.indices.first { $0 > stepIndex && !completed.contains(recipe.steps[$0].id) }
         if let next = next ?? recipe.steps.indices.first(where: { !completed.contains(recipe.steps[$0].id) }) {
             stepIndex = next
@@ -159,6 +163,20 @@ struct BenchRun: Identifiable, Codable, Hashable {
     mutating func select(_ index: Int) {
         guard recipe.steps.indices.contains(index) else { return }
         stepIndex = index
+    }
+}
+
+struct BenchCookReview: Codable, Hashable {
+    static let noteLimit = 2000
+    let rating: Int?
+    let note: String
+
+    init?(rating: Int?, note: String) {
+        let validRating = rating.flatMap { (1...5).contains($0) ? $0 : nil }
+        let trimmedNote = BenchMeasure.clean(note, limit: Self.noteLimit)
+        guard validRating != nil || !trimmedNote.isEmpty else { return nil }
+        self.rating = validRating
+        self.note = trimmedNote
     }
 }
 

@@ -1,11 +1,12 @@
 import SwiftUI
 
 private enum ServiceListSheet: Identifiable {
-    case newItem, recipes, edit(ServiceMarketItem)
+    case newItem, recipes, presets, edit(ServiceMarketItem)
     var id: String {
         switch self {
         case .newItem: "new"
         case .recipes: "recipes"
+        case .presets: "presets"
         case .edit(let item): item.id.uuidString
         }
     }
@@ -13,9 +14,11 @@ private enum ServiceListSheet: Identifiable {
 
 struct ServiceShoppingView: View {
     @EnvironmentObject private var kitchen: ServiceKitchenStore
+    @EnvironmentObject private var journal: DeskJournal
     @State private var activeSheet: ServiceListSheet?
     @State private var confirmClear = false
     @State private var showPurchased = true
+    @State private var stockedCount: Int?
 
     var body: some View {
         ScrollView {
@@ -23,6 +26,8 @@ struct ServiceShoppingView: View {
                 heading()
                 statusCard()
                 addControls()
+                BenchButton("Saved shopping lists", "list.bullet.rectangle") { activeSheet = .presets }
+                    .accessibilityIdentifier("shopping-presets")
                 if kitchen.items.isEmpty {
                     emptyList()
                 } else {
@@ -41,6 +46,7 @@ struct ServiceShoppingView: View {
             switch route {
             case .newItem: ServiceMarketEditor()
             case .recipes: ServiceShopRecipeSheet()
+            case .presets: ServiceShoppingPresetsView()
             case .edit(let item): ServiceMarketEditor(item: item)
             }
         }
@@ -55,6 +61,7 @@ struct ServiceShoppingView: View {
             Text("Shopping list")
                 .font(ForgeStyle.display(46))
                 .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("desk-screen-list")
             Spacer()
             if !kitchen.items.isEmpty {
                 ShareLink(item: kitchen.shareList()) {
@@ -176,10 +183,11 @@ struct ServiceShoppingView: View {
     }
 
     private func purchasedGroup() -> some View {
-        VStack(alignment: .leading, spacing: 0) {
+        let purchased = kitchen.purchasedItems()
+        return VStack(alignment: .leading, spacing: 0) {
             Button { showPurchased.toggle() } label: {
                 HStack {
-                    Text("PURCHASED · \(kitchen.purchasedItems().count)").font(ForgeStyle.mono(12)).tracking(1)
+                    Text("PURCHASED · \(purchased.count)").font(ForgeStyle.mono(12)).tracking(1)
                     Spacer()
                     Image(systemName: showPurchased ? "chevron.up" : "chevron.down").font(.system(size: 12, weight: .bold))
                 }
@@ -188,9 +196,20 @@ struct ServiceShoppingView: View {
                 .background(ForgeStyle.paper)
             }
             if showPurchased {
-                ForEach(kitchen.purchasedItems()) { item in
+                ForEach(purchased) { item in
                     Rectangle().fill(ForgeStyle.ink.opacity(0.2)).frame(height: 1)
                     marketRow(item)
+                }
+                Button {
+                    stockedCount = journal.stockPantryItems(purchased.map(\.name))
+                } label: {
+                    Label("Mark purchased items in Pantry", systemImage: "cabinet")
+                        .font(ForgeStyle.mono(12)).frame(maxWidth: .infinity, minHeight: 44)
+                        .background(ForgeStyle.sky)
+                }
+                if let stockedCount {
+                    Text(stockedCount == 0 ? "These items are already in Pantry." : "\(stockedCount) added to Pantry.")
+                        .font(ForgeStyle.body(15)).padding(9)
                 }
                 Button { confirmClear = true } label: {
                     HStack { Image(systemName: "trash"); Text("Clear purchased") }
@@ -200,6 +219,7 @@ struct ServiceShoppingView: View {
             }
         }
         .forgePanel(ForgeStyle.white)
+        .onChange(of: purchased.map(\.id)) { stockedCount = nil }
     }
 }
 

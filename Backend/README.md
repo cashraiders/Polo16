@@ -22,6 +22,7 @@ The iPhone limits each link to 9,000 bytes of JSON. Versions that exceed this li
 | Route | Behavior |
 | --- | --- |
 | `GET /api/edition` | Returns the current edition as JSON. |
+| `GET /api/drop` | Returns the Dropbox download URL as plain text. |
 | `WS /api/live` | Streams the active edition on connection and when the UTC day changes. The client can send `{"type":"refresh","protocol":1}` to request it again. |
 | `GET /` | Netlify serves the published feed status page. |
 | `GET /version/` | Opens a printable recipe copy from a v1 base64url JSON fragment. The viewer validates the payload before displaying recipe text. |

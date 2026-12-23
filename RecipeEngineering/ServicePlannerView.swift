@@ -12,6 +12,8 @@ struct ServicePlannerView: View {
     @State private var date = Date()
     @State private var pickerOpen = false
     @State private var shoppingOpen = false
+    @State private var suggestionsOpen = false
+    @State private var suggestedMealsAdded = 0
     @State private var request: ServicePlannerRequest?
 
     var body: some View {
@@ -19,6 +21,19 @@ struct ServicePlannerView: View {
             VStack(alignment: .leading, spacing: 20) {
                 heading()
                 weekStrip()
+                Button {
+                    suggestedMealsAdded = 0
+                    suggestionsOpen = true
+                } label: {
+                    ServiceActionLabel(title: "Suggest weekly meals", icon: "calendar.badge.plus")
+                }
+                .accessibilityIdentifier("planner.suggestWeek")
+                if suggestedMealsAdded > 0 {
+                    Label("\(suggestedMealsAdded) \(suggestedMealsAdded == 1 ? "meal added" : "meals added")",
+                          systemImage: "checkmark.circle")
+                        .font(ForgeStyle.body(17))
+                        .accessibilityIdentifier("planner.suggestionsAdded")
+                }
                 dailyMenu()
                 if !kitchen.meals(inWeekOf: date).isEmpty {
                     Button { shoppingOpen = true } label: {
@@ -33,7 +48,11 @@ struct ServicePlannerView: View {
         .background(ForgeStyle.paper)
         .foregroundStyle(ForgeStyle.ink)
         .buttonStyle(.plain)
+        .onChange(of: date) { suggestedMealsAdded = 0 }
         .sheet(isPresented: $pickerOpen) { ServiceDayPicker(selected: $date) }
+        .sheet(isPresented: $suggestionsOpen) {
+            ServiceMenuSuggestionSheet(day: date) { suggestedMealsAdded = $0 }
+        }
         .sheet(isPresented: $shoppingOpen) {
             ServiceWeeklyBasket(meals: kitchen.meals(inWeekOf: date))
         }
@@ -47,6 +66,7 @@ struct ServicePlannerView: View {
             Text("Menu planner")
                 .font(ForgeStyle.display(46))
                 .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("desk-screen-planner")
             Spacer()
             Button { pickerOpen = true } label: {
                 Image(systemName: "calendar").font(.system(size: 20, weight: .semibold))

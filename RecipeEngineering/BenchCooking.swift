@@ -40,9 +40,14 @@ struct BenchTimerPanel: View {
 struct BenchCookingView: View {
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var store: BenchStore
-    let runID: UUID
+    @State private var runID: UUID
     @State private var customMinutes = 1
     @State private var showTimerSetup = false
+    @State private var showReview = false
+
+    init(runID: UUID) {
+        _runID = State(initialValue: runID)
+    }
 
     var body: some View {
         ScrollView {
@@ -68,6 +73,11 @@ struct BenchCookingView: View {
         }
         .benchSheet(title: "Cook mode")
         .toolbar { ToolbarItem(placement: .cancellationAction) { BenchBarButton(symbol: "xmark", label: "Close cook mode") { dismiss() } } }
+        .sheet(isPresented: $showReview) {
+            if let run = store.run(runID) {
+                NavigationStack { BenchCookReviewEditor(run: run) }
+            }
+        }
         .sheet(isPresented: $showTimerSetup) {
             NavigationStack {
                 VStack(alignment: .leading, spacing: 18) {
@@ -172,14 +182,32 @@ struct BenchCookingView: View {
     private func finished(_ run: BenchRun) -> some View {
         VStack(alignment: .leading, spacing: 18) {
             BenchBlank(symbol: "checkmark.seal", title: "Ready to serve.", message: "\(run.recipe.title) · \(run.recipe.servings) servings")
-            BenchKicker("\(run.completed.count) of \(run.recipe.steps.count) steps complete")
+            BenchKicker((run.finishedAt == nil ? "Started " : "Finished ") + run.logDate.formatted(date: .abbreviated, time: .shortened))
             ingredients(run)
+            if !run.notes.isEmpty { notes(run) }
+            if let review = run.review {
+                VStack(alignment: .leading, spacing: 6) {
+                    BenchKicker("Your review")
+                    if let rating = review.rating {
+                        Label("\(rating) out of 5", systemImage: "star.fill").font(ForgeStyle.body(17))
+                    }
+                    if !review.note.isEmpty { Text(review.note).font(ForgeStyle.body(16)) }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(14).forgePanel(ForgeStyle.sky)
+            }
+            BenchButton(run.review == nil ? "Rate or add a note" : "Edit your review", "square.and.pencil") {
+                showReview = true
+            }
+            BenchButton("Cook this version again", "arrow.counterclockwise") {
+                if let id = store.repeatRun(run.id) { runID = id }
+            }
             BenchButton("Finish cooking", "checkmark", emphasized: true) { dismiss() }
         }
     }
 }
 
-private struct BenchRunDestination: Identifiable {
+struct BenchRunDestination: Identifiable {
     let id: UUID
 }
 

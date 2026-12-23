@@ -2,31 +2,20 @@ import SwiftUI
 
 struct ForkFormWorkspace: View {
     @AppStorage("forkform.welcome.complete") private var welcomed = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var splash = true
-    @State private var tab: DeskTab = .desk
-    @State private var sheet: DeskSheet?
+    @State private var navigation = DeskCoordinator()
 
     var body: some View {
+        @Bindable var navigation = navigation
         ZStack {
             ForgeStyle.paper.ignoresSafeArea()
-            if splash {
-                DeskLaunchView()
-                    .transition(.opacity)
-            } else if !welcomed {
+            if !welcomed {
                 DeskWelcomeView { welcomed = true }
             } else {
                 mainWorkspace()
             }
         }
         .foregroundStyle(ForgeStyle.ink)
-        .task {
-            guard splash else { return }
-            try? await Task.sleep(for: .milliseconds(reduceMotion ? 300 : 930))
-            guard !Task.isCancelled else { return }
-            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) { splash = false }
-        }
-        .sheet(item: $sheet) { target in
+        .sheet(item: $navigation.sheet) { target in
             sheetView(target)
                 .presentationDragIndicator(.hidden)
                 .foregroundStyle(ForgeStyle.ink)
@@ -39,23 +28,33 @@ struct ForkFormWorkspace: View {
             HStack {
                 ForgeWordmark()
                 Spacer()
-                ForgeSquareButton(symbol: "slider.horizontal.3", label: "Settings", side: 32) { sheet = .settings }
+                ForgeSquareButton(symbol: "slider.horizontal.3", label: "Settings", side: 32) {
+                    navigation.present(.settings)
+                }
             }
             .padding(.horizontal, 19).padding(.bottom, 4)
             Rectangle().fill(ForgeStyle.ink).frame(height: 1.7)
             Group {
-                switch tab {
+                switch navigation.tab {
                 case .desk:
-                    DeskHomeView(show: { sheet = $0 }, openLibrary: { tab = .library })
+                    DeskHomeView(
+                        show: navigation.present,
+                        openLibrary: { navigation.select(.library) },
+                        openPantry: { navigation.select(.pantry) }
+                    )
                 case .library:
-                    DeskLibraryView(show: { sheet = $0 })
+                    DeskLibraryView(show: navigation.present)
+                case .pantry:
+                    DeskPantryView()
                 case .planner:
                     NavigationStack { ServicePlannerView() }
                 case .list:
                     NavigationStack { ServiceShoppingView() }
+                case .lab:
+                    DeskLabView(show: navigation.present)
                 }
             }.frame(maxWidth: .infinity, maxHeight: .infinity)
-            DeskTabBar(selection: $tab)
+            DeskTabBar(selection: navigation.tab, select: navigation.select)
         }
     }
 
@@ -73,23 +72,30 @@ struct ForkFormWorkspace: View {
             NavigationStack { DeskRatioLab() }
         case .measures:
             NavigationStack { ServiceConverterView() }
-        case .pantry:
-            DeskPantryView()
+        case .discover:
+            NavigationStack {
+                DeskDiscoveryView(openPantry: { navigation.select(.pantry) })
+            }
+        case .cookLog:
+            NavigationStack { BenchCookLogView() }
         }
     }
 }
 
 struct DeskTabBar: View {
-    @Binding var selection: DeskTab
+    let selection: DeskTab
+    let select: (DeskTab) -> Void
+
     var body: some View {
-        HStack(spacing: 5) {
+        HStack(spacing: 2) {
             ForEach(DeskTab.allCases, id: \.self) { tab in
                 Button {
-                    selection = tab
+                    select(tab)
                 } label: {
                     VStack(spacing: 3) {
                         Image(systemName: tab.symbol).font(.system(size: 18, weight: .semibold))
-                        Text(tab.title.uppercased()).font(ForgeStyle.mono(9)).tracking(0.7)
+                        Text(tab.title.uppercased()).font(ForgeStyle.mono(9)).tracking(0.15)
+                            .lineLimit(1).minimumScaleFactor(0.75)
                     }
                     .frame(maxWidth: .infinity).frame(minHeight: 44)
                     .foregroundStyle(tab == selection ? ForgeStyle.ink : ForgeStyle.paper)
@@ -97,10 +103,11 @@ struct DeskTabBar: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(tab.title)
+                .accessibilityIdentifier("desk-tab-\(tab.rawValue)")
                 .accessibilityAddTraits(selection == tab ? .isSelected : [])
             }
         }
-        .padding(.horizontal, 12).padding(.top, 6).padding(.bottom, 1)
+        .padding(.horizontal, 8).padding(.top, 6).padding(.bottom, 1)
         .background(ForgeStyle.ink.ignoresSafeArea(edges: .bottom))
     }
 }
