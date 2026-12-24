@@ -217,23 +217,30 @@ struct BenchTimersView: View {
     @State private var target: BenchRunDestination?
     @State private var deleteTarget: BenchRun?
     @State private var confirmingDelete = false
+    @State private var creatingTimer = false
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                BenchKicker("Cook mode")
                 Text("Kitchen timers").font(ForgeStyle.display(43))
-                if store.runs.isEmpty {
-                    BenchBlank(symbol: "timer", title: "No timers yet", message: "Tap Start cooking on a recipe to follow its steps and set a timer. You can return to your cooking sessions here.")
+                BenchButton("New timer", "plus", emphasized: true) { creatingTimer = true }
+                    .accessibilityIdentifier("bench-quick-timer-new")
+                if store.timers.isEmpty {
+                    BenchBlank(symbol: "timer", title: "No timers yet", message: "Start a kitchen timer here or set one for a recipe step while cooking.")
+                }
+                if !store.timers.isEmpty && !store.notificationHint.isEmpty {
+                    Text(store.notificationHint).font(ForgeStyle.body(15))
                 }
                 ForEach(store.timers) { timer in
                     VStack(alignment: .leading, spacing: 7) {
-                        BenchKicker(timer.recipeTitle)
+                        if let recipeTitle = timer.recipeTitle { BenchKicker(recipeTitle) }
                         Text(timer.title).font(ForgeStyle.display(26))
                         BenchTimerPanel(timer: timer)
-                        Button { openTimer(timer) } label: {
-                            Label("Open cooking step", systemImage: "arrow.up.right").font(ForgeStyle.body(15).weight(.bold))
-                                .frame(minHeight: 38)
+                        if timer.runID != nil {
+                            Button { openTimer(timer) } label: {
+                                Label("Open cooking step", systemImage: "arrow.up.right").font(ForgeStyle.body(15).weight(.bold))
+                                    .frame(minHeight: 38)
+                            }
                         }
                     }
                 }
@@ -243,6 +250,7 @@ struct BenchTimersView: View {
         .benchSheet(title: "Kitchen")
         .toolbar { ToolbarItem(placement: .cancellationAction) { BenchBarButton(symbol: "xmark", label: "Close") { dismiss() } } }
         .sheet(item: $target) { target in NavigationStack { BenchCookingView(runID: target.id) } }
+        .sheet(isPresented: $creatingTimer) { NavigationStack { BenchQuickTimerSheet() } }
         .confirmationDialog("Remove this cooking session and its timers?", isPresented: $confirmingDelete, titleVisibility: .visible) {
             Button("Remove session", role: .destructive) { if let deleteTarget { store.discardRun(deleteTarget.id) } }
             Button("Cancel", role: .cancel) {}
@@ -270,7 +278,8 @@ struct BenchTimersView: View {
     }
 
     private func openTimer(_ timer: BenchTimer) {
-        guard let run = store.run(timer.runID), let index = run.recipe.steps.firstIndex(where: { $0.id == timer.stepID }) else { return }
+        guard let runID = timer.runID, let stepID = timer.stepID, let run = store.run(runID),
+              let index = run.recipe.steps.firstIndex(where: { $0.id == stepID }) else { return }
         store.selectStep(index, runID: run.id)
         target = BenchRunDestination(id: run.id)
     }

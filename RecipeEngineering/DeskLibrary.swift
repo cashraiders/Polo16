@@ -1,5 +1,21 @@
 import SwiftUI
 
+enum DeskLibraryOrder: String, CaseIterable {
+    case catalog = "Catalog order"
+    case alphabetic = "Title A–Z"
+    case quickest = "Shortest first"
+
+    func arrange(_ recipes: [FormRecipe]) -> [FormRecipe] {
+        guard self != .catalog else { return recipes }
+        return recipes.sorted { first, second in
+            if self == .quickest, first.minutes != second.minutes {
+                return first.minutes < second.minutes
+            }
+            return first.title.localizedStandardCompare(second.title) == .orderedAscending
+        }
+    }
+}
+
 struct DeskLibraryView: View {
     @EnvironmentObject private var journal: DeskJournal
     @EnvironmentObject private var bench: BenchStore
@@ -7,9 +23,11 @@ struct DeskLibraryView: View {
     @State private var search = ""
     @State private var category: String?
     @State private var filter = DeskLibraryFilter.all
+    @State private var order = DeskLibraryOrder.catalog
+    @State private var showsCollections = false
 
     private var matches: [FormRecipe] {
-        DeskLibraryQuery.results(search: search, category: category, filter: filter, favorites: journal.favorites)
+        order.arrange(DeskLibraryQuery.results(search: search, category: category, filter: filter, favorites: journal.favorites))
     }
     private var categories: [String] {
         Array(Set(FormCatalog.recipes.map(\.category))).sorted()
@@ -27,7 +45,10 @@ struct DeskLibraryView: View {
                 DeskSearchField(placeholder: "Search dishes or ingredients", text: $search)
                     .padding(.top, 12)
                 filterStrip().padding(.vertical, 11)
-                versionsLink().padding(.bottom, 15)
+                versionsLink().padding(.bottom, 8)
+                BenchButton("Recipe collections", "folder") { showsCollections = true }
+                    .accessibilityIdentifier("library-collections")
+                    .padding(.bottom, 15)
                 HStack {
                     Text("\(matches.count) " + (matches.count == 1 ? "match" : "matches")).forgeKicker(10)
                     Spacer()
@@ -45,6 +66,7 @@ struct DeskLibraryView: View {
                             Image(systemName: "chevron.down").font(.system(size: 10, weight: .semibold))
                         }.frame(minHeight: 34)
                     }
+                    sortMenu
                 }
                 if matches.isEmpty {
                     DeskEmptyView(symbol: "magnifyingglass", title: "No recipes here yet.", message: filter == .saved ? "Bookmark a dish to keep it in your library." : "Try another ingredient or clear the filters.")
@@ -57,6 +79,23 @@ struct DeskLibraryView: View {
                 }
             }.padding(.horizontal, 18).padding(.bottom, 18)
         }.scrollDismissesKeyboard(.interactively).scrollIndicators(.hidden)
+            .sheet(isPresented: $showsCollections) { DeskCollectionsView() }
+    }
+
+    private var sortMenu: some View {
+        Menu {
+            Picker("Recipe order", selection: $order) {
+                ForEach(DeskLibraryOrder.allCases, id: \.self) { option in
+                    Text(option.rawValue).tag(option)
+                }
+            }
+        } label: {
+            Image(systemName: "arrow.up.arrow.down")
+                .font(.system(size: 14, weight: .semibold))
+                .frame(width: 44, height: 44)
+        }
+        .accessibilityLabel("Sort recipes")
+        .accessibilityValue(order.rawValue)
     }
 
     private func filterStrip() -> some View {

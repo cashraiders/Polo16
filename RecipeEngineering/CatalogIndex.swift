@@ -1,5 +1,11 @@
 enum FormCatalog {
-    static let recipes: [FormRecipe] = [
+    static let recipes = originalRecipes
+        + FormCatalogBreakfastAndSnacks.recipes
+        + FormCatalogLunchTable.recipes
+        + FormCatalogDinnerTable.recipes
+        + FormCatalogSidesAndDesserts.recipes
+
+    private static let originalRecipes: [FormRecipe] = [
         FormDishLemonRicottaRigatoni.recipe(),
         FormDishGreenGoddessBowl.recipe(),
         FormDishCharredTomatoToast.recipe(),

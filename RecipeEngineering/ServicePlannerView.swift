@@ -350,8 +350,11 @@ private struct ServiceMealComposer: View {
 private struct ServiceWeeklyBasket: View {
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var kitchen: ServiceKitchenStore
+    @EnvironmentObject private var journal: DeskJournal
     let meals: [ServiceScheduledMeal]
     @State private var selected: Set<UUID>
+    @State private var reviewingGroceries = false
+    @State private var subtractStock = true
 
     init(meals: [ServiceScheduledMeal]) {
         self.meals = meals
@@ -360,20 +363,22 @@ private struct ServiceWeeklyBasket: View {
 
     var body: some View {
         VStack(spacing: 16) {
-            ServicePaneHeading(title: "Shop the week", dismiss: { dismiss() })
-            selectionHeader()
-            ScrollView {
-                VStack(spacing: 14) {
-                    ForEach(orderedDays(), id: \.self) { day in
-                        daySection(day)
+            ServicePaneHeading(title: reviewingGroceries ? "Grocery preview" : "Shop the week", dismiss: { dismiss() })
+            if reviewingGroceries {
+                groceryPreview
+            } else {
+                selectionHeader()
+                ScrollView {
+                    VStack(spacing: 14) {
+                        ForEach(orderedDays(), id: \.self) { day in daySection(day) }
                     }
                 }
+                Button { reviewingGroceries = true } label: {
+                    ServiceActionLabel(title: "Review groceries", icon: "arrow.right", emphasized: true)
+                }
+                .disabled(selected.isEmpty)
+                .opacity(selected.isEmpty ? 0.45 : 1)
             }
-            Button { sendToList() } label: {
-                ServiceActionLabel(title: "Add ingredients to list", icon: "cart.badge.plus", emphasized: true)
-            }
-            .disabled(selected.isEmpty)
-            .opacity(selected.isEmpty ? 0.45 : 1)
         }
         .padding(20)
         .padding(.top, 4)
@@ -381,6 +386,62 @@ private struct ServiceWeeklyBasket: View {
         .presentationBackground(ForgeStyle.paper)
         .foregroundStyle(ForgeStyle.ink)
         .buttonStyle(.plain)
+    }
+
+    private var groceryPreview: some View {
+        let ingredients = kitchen.meals.filter { selected.contains($0.id) }.flatMap { $0.meal.ingredients }
+        let rows = ServiceWeeklyGroceries.requirements(
+            for: ingredients, pantry: journal.pantryDetails, shopping: kitchen.items
+        )
+        let additions = rows.compactMap { subtractStock ? $0.missing : $0.ingredient }
+        return VStack(alignment: .leading, spacing: 12) {
+            Button("Edit meal selection") { reviewingGroceries = false }
+                .font(ForgeStyle.mono(12)).underline().frame(minHeight: 44)
+            Toggle("Use recorded stock and pending purchases", isOn: $subtractStock)
+                .font(ForgeStyle.body(17))
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 9) {
+                    if rows.isEmpty {
+                        DeskEmptyView(symbol: "basket", title: "No groceries", message: "Choose meals with ingredients to shop for.")
+                    }
+                    ForEach(rows) { groceryRow($0) }
+                }
+            }
+            if additions.isEmpty, !rows.isEmpty {
+                Label("Your selected meals are covered.", systemImage: "checkmark.circle")
+                    .font(ForgeStyle.body(17))
+            }
+            Button {
+                if subtractStock { kitchen.addIngredients(additions) }
+                else { kitchen.shopMeals(selected) }
+                dismiss()
+            } label: {
+                ServiceActionLabel(title: "Add groceries to list", icon: "cart.badge.plus", emphasized: true)
+            }
+            .disabled(additions.isEmpty)
+            .opacity(additions.isEmpty ? 0.45 : 1)
+        }
+    }
+
+    private func groceryRow(_ row: ServiceGroceryRequirement) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                Text(row.ingredient.name).font(ForgeStyle.display(23))
+                Spacer()
+                Text(subtractStock ? row.missing?.displayAmount() ?? "Covered" : row.ingredient.displayAmount())
+                    .font(ForgeStyle.mono(12))
+            }
+            if subtractStock, row.fromPantry > 0 {
+                Text("\(ServiceMeasure.label(row.fromPantry, unit: row.ingredient.unit)) in Pantry")
+                    .font(ForgeStyle.body(15)).foregroundStyle(ForgeStyle.muted)
+            }
+            if subtractStock, row.alreadyOnList > 0 {
+                Text("\(ServiceMeasure.label(row.alreadyOnList, unit: row.ingredient.unit)) on the shopping list")
+                    .font(ForgeStyle.body(15)).foregroundStyle(ForgeStyle.muted)
+            }
+        }
+        .padding(11)
+        .forgePanel()
     }
 
     private func selectionHeader() -> some View {
@@ -438,10 +499,5 @@ private struct ServiceWeeklyBasket: View {
 
     private func toggle(_ id: UUID) {
         if selected.contains(id) { selected.remove(id) } else { selected.insert(id) }
-    }
-
-    private func sendToList() {
-        kitchen.shopMeals(selected)
-        dismiss()
     }
 }

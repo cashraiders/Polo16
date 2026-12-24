@@ -147,9 +147,25 @@ final class BenchStore: ObservableObject {
     @discardableResult
     func startTimer(run: BenchRun, step: FormStep, minutes: Int) -> UUID {
         if let existing = timer(runID: run.id, stepID: step.id) { return existing.id }
-        let seconds = TimeInterval(max(1, min(1440, minutes)) * 60)
-        let timer = BenchTimer(id: UUID(), runID: run.id, stepID: step.id, title: step.title, recipeTitle: run.recipe.title,
-                               duration: seconds, remainingAtPause: seconds, deadline: Date().addingTimeInterval(seconds))
+        let seconds = max(1, min(BenchTimer.maximumDurationSeconds / 60, minutes)) * 60
+        return registerTimer(title: step.title, seconds: seconds, runID: run.id, stepID: step.id, recipeTitle: run.recipe.title)
+    }
+
+    @discardableResult
+    func startQuickTimer(title: String, seconds: Int) -> UUID? {
+        guard (1...BenchTimer.maximumDurationSeconds).contains(seconds) else { return nil }
+        let label = BenchMeasure.clean(title, limit: 80)
+        return registerTimer(title: label.isEmpty ? "Kitchen timer" : label, seconds: seconds)
+    }
+
+    private func registerTimer(
+        title: String, seconds: Int, runID: UUID? = nil, stepID: String? = nil, recipeTitle: String? = nil
+    ) -> UUID {
+        let duration = TimeInterval(seconds)
+        let timer = BenchTimer(
+            id: UUID(), runID: runID, stepID: stepID, title: title, recipeTitle: recipeTitle,
+            duration: duration, remainingAtPause: duration, deadline: Date().addingTimeInterval(duration)
+        )
         timers.insert(timer, at: 0)
         persist()
         scheduleAlert(for: timer)
@@ -225,8 +241,13 @@ struct BenchLocalAlerts: BenchTimerAlerts {
         let interval = deadline.timeIntervalSinceNow
         guard interval > 0 else { return }
         let content = UNMutableNotificationContent()
-        content.title = timer.title + " timer finished"
-        content.body = timer.recipeTitle + " is ready for its next step."
+        if let recipeTitle = timer.recipeTitle {
+            content.title = timer.title + " timer finished"
+            content.body = recipeTitle + " is ready for its next step."
+        } else {
+            content.title = "Timer finished"
+            content.body = timer.title
+        }
         content.sound = .default
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(1, interval), repeats: false)
         let request = UNNotificationRequest(identifier: timer.notificationID, content: content, trigger: trigger)

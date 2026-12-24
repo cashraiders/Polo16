@@ -82,6 +82,55 @@ final class WorkspaceNavigationTests: XCTestCase {
     }
 
     @MainActor
+    func testLibraryOpensCollectionEditor() {
+        let app = launchWorkspace()
+        app.buttons["desk-tab-library"].tap()
+        let collections = app.buttons["library-collections"]
+        XCTAssertTrue(collections.waitForExistence(timeout: 5))
+        collections.tap()
+        let create = app.buttons["New collection"]
+        XCTAssertTrue(create.waitForExistence(timeout: 5))
+        create.tap()
+        XCTAssertTrue(app.textFields["Collection name"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testCanOpenMethodFromAnExpandedCatalogRecipe() {
+        let app = launchWorkspace()
+        app.buttons["desk-tab-library"].tap()
+        let sort = app.buttons["Sort recipes"]
+        XCTAssertTrue(sort.waitForExistence(timeout: 5))
+        sort.tap()
+        app.buttons["Shortest first"].tap()
+
+        let search = app.textFields["Search dishes or ingredients"]
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.tap()
+        search.typeText("Orange Olive Oil Cake\n")
+
+        let result = app.staticTexts["Orange Olive Oil Cake"]
+        XCTAssertTrue(result.waitForExistence(timeout: 5))
+        result.tap()
+        XCTAssertTrue(app.navigationBars["Recipe file"].waitForExistence(timeout: 5))
+        app.buttons["Method"].tap()
+        XCTAssertTrue(app.staticTexts["Prepare the tin"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testLabOpensQuickTimerAndSelectsAPreset() {
+        let app = launchWorkspace()
+        app.buttons["desk-tab-lab"].tap()
+        let timers = app.buttons["Timers"]
+        XCTAssertTrue(timers.waitForExistence(timeout: 5))
+        timers.tap()
+        app.buttons["bench-quick-timer-new"].tap()
+        let preset = app.buttons["bench-quick-timer-preset-30"]
+        XCTAssertTrue(preset.waitForExistence(timeout: 5))
+        preset.tap()
+        XCTAssertTrue(preset.isSelected)
+    }
+
+    @MainActor
     private func launchWorkspace() -> XCUIApplication {
         continueAfterFailure = false
         let app = XCUIApplication()

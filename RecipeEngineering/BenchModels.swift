@@ -36,6 +36,9 @@ enum BenchMeasure {
 
     static func clock(_ interval: TimeInterval) -> String {
         let total = max(0, Int(ceil(interval)))
+        if total >= 3600 {
+            return String(format: "%d:%02d:%02d", total / 3600, total / 60 % 60, total % 60)
+        }
         return String(format: "%02d:%02d", total / 60, total % 60)
     }
 
@@ -185,11 +188,13 @@ enum BenchTimerPhase {
 }
 
 struct BenchTimer: Identifiable, Codable, Hashable {
+    static let maximumDurationSeconds = 24 * 60 * 60
+
     var id: UUID
-    var runID: UUID
-    var stepID: String
+    var runID: UUID?
+    var stepID: String?
     var title: String
-    var recipeTitle: String
+    var recipeTitle: String?
     var duration: TimeInterval
     var remainingAtPause: TimeInterval
     var deadline: Date?

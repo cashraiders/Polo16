@@ -39,11 +39,31 @@ extension View {
 struct ForgePhoto: View {
     let recipe: FormRecipe
 
+    private var coverSymbol: String {
+        switch recipe.category {
+        case "Breakfast": "sun.horizon"
+        case "Lunch": "takeoutbag.and.cup.and.straw"
+        case "Dinner": "fork.knife"
+        case "Side dish": "leaf"
+        case "Dessert": "birthday.cake"
+        default: "carrot"
+        }
+    }
+
     var body: some View {
         GeometryReader { proxy in
-            Image(recipe.imageKey)
-                .resizable().scaledToFill()
-                .frame(width: proxy.size.width, height: proxy.size.height).clipped()
+            if recipe.imageKey.isEmpty {
+                ZStack {
+                    ForgeStyle.sky.opacity(0.45)
+                    Image(systemName: coverSymbol)
+                        .font(.system(size: max(16, min(49, proxy.size.height * 0.38)), weight: .light))
+                        .foregroundStyle(ForgeStyle.ink)
+                }
+            } else {
+                Image(recipe.imageKey)
+                    .resizable().scaledToFill()
+                    .frame(width: proxy.size.width, height: proxy.size.height).clipped()
+            }
         }
         .accessibilityHidden(true)
     }
